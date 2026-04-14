@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Fitai PRO | Enterprise V3</title>
+    <style>
+        /* =========================================
+           1. עיצוב פרימיום
+           ========================================= */
+        :root {
+            --primary: #00ff88;
+            --primary-glow: rgba(0, 255, 136, 0.2);
+            --bg-black: #030303;
+            --bg-card: #0d0d0d;
+            --bg-input: #171717;
+            --text-white: #f5f5f5;
+            --text-dim: #888888;
+            --info: #00d2ff;
+            --warning: #ffb800;
+            --water: #00a8ff;
+            --radius-lg: 24px;
+            --radius-md: 16px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+        
+        body { background-color: var(--bg-black); color: var(--text-white); overflow-x: hidden; height: 100vh; display: flex; flex-direction: column; }
+
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg-black); }
+        ::-webkit-scrollbar-thumb { background: #333; border-radius: 10px; }
+
+        @keyframes slideUp { from { transform: translateY(40px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes toastEnter { from { transform: translateY(100px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+        /* =========================================
+           2. ONBOARDING WIZARD
+           ========================================= */
+        #onboarding-screen {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: radial-gradient(circle at top right, #111 0%, var(--bg-black) 100%);
+            z-index: 2000; display: flex; flex-direction: column;
+            padding: 40px 20px; transition: 0.8s cubic-bezier(0.7, 0, 0.3, 1);
+        }
+
+        .progress-container { width: 100%; background: #222; height: 6px; border-radius: 10px; margin-bottom: 30px; overflow: hidden; }
+        #progress-bar { width: 0%; height: 100%; background: linear-gradient(90deg, var(--primary), var(--info)); transition: 0.4s ease; }
+
+        .q-title { font-size: 28px; font-weight: 900; color: var(--text-white); margin-bottom: 5px; letter-spacing: -0.5px; }
+        .q-sub { font-size: 14px; color: var(--primary); margin-bottom: 25px; font-weight: bold; }
+
+        .fit-input { width: 100%; padding: 20px; background: var(--bg-input); border: 1px solid #2a2a2a; color: white; border-radius: var(--radius-md); font-size: 18px; margin-bottom: 15px; transition: 0.3s; }
+        .fit-input:focus { border-color: var(--primary); outline: none; box-shadow: 0 0 15px var(--primary-glow); }
+        
+        .options-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-height: 55vh; overflow-y: auto; padding-right: 5px; }
+        .option-card { background: var(--bg-input); border: 1px solid #2a2a2a; padding: 18px; border-radius: var(--radius-md); cursor: pointer; text-align: center; transition: 0.2s; font-size: 15px; font-weight: 600; }
+        .option-card:active { transform: scale(0.96); }
+        .option-card.selected { border-color: var(--primary); background: var(--primary-glow); color: var(--primary); }
+
+        .nav-footer { display: flex; gap: 12px; margin-top: auto; padding-top: 20px; }
+        .btn-base { padding: 18px; border-radius: var(--radius-md); border: none; font-size: 16px; font-weight: 800; cursor: pointer; transition: 0.2s; }
+        .btn-next { background: var(--text-white); color: #000; flex: 2; }
+        .btn-prev { background: #222; color: #fff; flex: 1; border: 1px solid #333; }
+
+        /* =========================================
+           3. MAIN APP INTERFACE
+           ========================================= */
+        #main-app { display: none; opacity: 0; flex-direction: column; height: 100vh; transition: 1s ease; }
+        header { background: rgba(13, 13, 13, 0.8); backdrop-filter: blur(10px); padding: 20px; border-bottom: 1px solid #1f1f1f; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 100; }
+        
+        .content { flex-grow: 1; overflow-y: auto; padding: 20px; padding-bottom: 120px; }
+        .view-tab { display: none; animation: fadeIn 0.4s ease; }
+        .view-tab.active { display: block; }
+        
+        .card { background: var(--bg-card); border-radius: var(--radius-lg); padding: 24px; margin-bottom: 20px; border: 1px solid #1f1f1f; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+        
+        .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px; }
+        .stat-item { background: var(--bg-input); padding: 20px; border-radius: var(--radius-md); text-align: center; border: 1px solid #2a2a2a; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        .stat-val { font-size: 28px; font-weight: 900; }
+        .stat-label { font-size: 11px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px; margin-top: 5px; }
+
+        .water-tracker { display: flex; align-items: center; justify-content: space-between; background: var(--bg-input); padding: 15px; border-radius: var(--radius-md); border: 1px solid #2a2a2a; }
+        .water-btn { background: rgba(0, 168, 255, 0.1); color: var(--water); border: 1px solid var(--water); border-radius: 50%; width: 40px; height: 40px; font-size: 20px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-weight:bold; }
+
+        .workout-phase { color: var(--text-dim); font-size: 12px; text-transform: uppercase; letter-spacing: 2px; margin: 15px 0 10px 0; font-weight: bold; border-bottom: 1px solid #222; padding-bottom: 5px; }
+        .exercise-item { display: flex; justify-content: space-between; align-items: center; padding: 15px 0; border-bottom: 1px solid #1f1f1f; }
+
+        .badge { padding: 4px 10px; border-radius: 12px; font-size: 11px; font-weight: 800; margin-right: 5px; }
+        .badge-work { background: var(--primary-glow); color: var(--primary); }
+        .badge-bonus { background: rgba(0, 210, 255, 0.1); color: var(--info); border: 1px solid var(--info); }
+
+        nav.bottom-nav { position: fixed; bottom: 0; width: 100%; background: rgba(13, 13, 13, 0.9); backdrop-filter: blur(15px); display: flex; justify-content: space-around; padding: 15px 0; border-top: 1px solid #1f1f1f; padding-bottom: env(safe-area-inset-bottom, 15px); z-index: 100; }
+        .nav-link { background: none; border: none; color: #555; font-size: 11px; display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer; font-weight: bold; text-transform: uppercase; transition: 0.2s; }
+        .nav-link.active { color: var(--primary); }
+        .nav-link i { font-size: 22px; font-style: normal; }
+
+        #toast-container { position: fixed; bottom: 100px; left: 50%; transform: translateX(-50%); z-index: 9999; display: flex; flex-direction: column; gap: 10px; pointer-events: none; }
+        .toast { background: #fff; color: #000; padding: 12px 24px; border-radius: 30px; font-size: 14px; font-weight: bold; box-shadow: 0 4px 15px rgba(0,0,0,0.3); animation: toastEnter 0.3s ease forwards; }
+    </style>
+</head>
+<body>
+
+    <div id="onboarding-screen">
+        <div class="progress-container"><div id="progress-bar"></div></div>
+        <div id="step-info" style="font-size: 13px; color: var(--text-dim); margin-bottom: 10px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase;"></div>
+        <div id="question-box" style="animation: slideUp 0.4s ease;"></div>
+        <div class="nav-footer">
+            <button class="btn-base btn-prev" id="btn-prev" onclick="ui.moveStep(-1)">חזור</button>
+            <button class="btn-base btn-next" id="btn-next" onclick="ui.moveStep(1)">המשך</button>
+        </div>
+    </div>
+
+    <div id="main-app">
+        <header>
+            <div style="font-weight: 900; font-size: 20px;">FITAI<span style="color:var(--primary)">.PRO</span></div>
+            <div id="ui-user-tag" style="background: #222; padding: 4px 12px; border-radius: 20px; font-size: 11px; font-weight: bold; border: 1px solid #333;"></div>
+        </header>
+
+        <div class="content">
+            <section id="tab-dash" class="view-tab active">
+                
+                <div id="sunday-report" class="card" style="display:none; border-color: var(--warning); background: rgba(255, 184, 0, 0.05);">
+                    <h2 style="font-size: 18px; color: var(--warning); margin-bottom: 5px;">🏆 סיכום יום ראשון</h2>
+                    <p style="font-size: 13px; color: var(--text-white);">עשית עבודה מצוינת השבוע! בדוק את היעדים שלך, תתכונן לשבוע חדש של הצלחות.</p>
+                </div>
+
+                <div class="card" style="padding-bottom: 10px;">
+                    <h2 style="font-size: 18px; margin-bottom: 20px;">מאזן יומי</h2>
+                    <div class="stat-grid">
+                        <div class="stat-item">
+                            <div class="stat-val" id="ui-p" style="color:var(--primary);">0g</div>
+                            <div class="stat-label">חלבון נותר</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-val" id="ui-c" style="color:var(--info);">0</div>
+                            <div class="stat-label">קלוריות נותרו</div>
+                        </div>
+                    </div>
+                    
+                    <div class="water-tracker" style="margin-bottom: 15px;">
+                        <div>
+                            <div style="font-weight: bold;">שתיית מים</div>
+                            <div style="font-size: 12px; color: var(--text-dim);"><span id="ui-water-count">0</span> / 12 כוסות</div>
+                        </div>
+                        <button class="water-btn" onclick="core.addWater()">+</button>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h2 style="font-size: 16px; margin-bottom: 15px;">הוספת ארוחה</h2>
+                    <div style="display: flex; gap: 10px; margin-bottom: 10px;">
+                        <input type="number" id="meal-p" class="fit-input" style="margin:0; padding:15px; font-size:16px;" placeholder="חלבון (g)">
+                        <input type="number" id="meal-c" class="fit-input" style="margin:0; padding:15px; font-size:16px;" placeholder="קלוריות">
+                    </div>
+                    <button class="btn-base" style="width:100%; background:var(--text-white); color:#000;" onclick="core.addMeal()">הוסף ליומן</button>
+                </div>
+
+                <div class="card">
+                    <h2 style="font-size: 16px; margin-bottom: 15px;">הלו"ז השבועי שלך</h2>
+                    <div id="weekly-plan"></div>
+                </div>
+
+                <div class="card" style="background: rgba(0, 210, 255, 0.05); border-color: rgba(0, 210, 255, 0.2);">
+                    <h2 style="font-size: 16px; margin-bottom: 10px; color: var(--info);">מנוע המלצות AI</h2>
+                    <button class="btn-base" style="width:100%; background:transparent; color:var(--info); border:1px solid var(--info);" onclick="core.suggestFood()">מצא מאכל מותאם אישית</button>
+                    <div id="food-res" style="display:none; margin-top:15px; font-size:14px;"></div>
+                </div>
+            </section>
+
+            <section id="tab-work" class="view-tab">
+                <div class="card">
+                    <h2 style="margin-bottom: 5px;">מנוע אימונים</h2>
+                    <p style="font-size: 12px; color: var(--text-dim); margin-bottom: 20px;">תוכנית אימון בהתאמה אישית ליעד ה<span id="ui-goal-text" style="color:var(--primary); font-weight:bold;"></span> שלך.</p>
+                    <button class="btn-base" style="width:100%; background:var(--primary); color:#000;" onclick="core.generateWorkout()">צור תוכנית אימון להיום</button>
+                    <div id="workout-display" style="margin-top: 20px;"></div>
+                </div>
+            </section>
+        </div>
+
+        <nav class="bottom-nav">
+            <button class="nav-link active" onclick="ui.tab('dash', this)"><i>📊</i>יומן</button>
+            <button class="nav-link" onclick="ui.tab('work', this)"><i>🏋️</i>אימון</button>
+            <button class="nav-link" onclick="core.reset()"><i>⚙️</i>הגדרות</button>
+        </nav>
+    </div>
+
+    <div id="toast-container"></div>
+
+    <script>
+        /* =========================================
+           4. DATA LAYER
+           ========================================= */
+        const questions = [
+            { id: "name", q: "מה השם שלך?", type: "text", ph: "שם מלא" },
+            { id: "age", q: "בן כמה אתה?", type: "number", ph: "גיל" },
+            { id: "weight", q: "משקל נוכחי (ק\"ג):", type: "number", ph: "לדוגמה: 75" },
+            { id: "goal", q: "מה היעד העיקרי שלך?", type: "select", opts: ["חיטוב ושריפת שומן", "מסה ובניית שריר", "כוח מתפרץ"] },
+            { id: "train_days", q: "באילו ימים תתאמן?", type: "multi", opts: ["א", "ב", "ג", "ד", "ה", "ו", "ש"], sub: "ניתן לבחור מספר ימים (לחץ 'המשך' בסיום)" },
+            { id: "cardio_on", q: "האם תעשה אירובי?", type: "select", opts: ["כן", "לא"] },
+            { id: "bonus_day", q: "יום אירובי (בונוס):", type: "select", opts: ["א", "ב", "ג", "ד", "ה", "ו", "ש"], condition: a => a.cardio_on === "כן" },
+            { id: "gym_access", q: "מקום אימון:", type: "select", opts: ["מכון כושר מלא", "בית (משקל גוף)"] },
+            { id: "has_dumbbells", q: "יש משקולות בבית?", type: "select", opts: ["כן", "לא"], condition: a => a.gym_access !== "מכון כושר מלא" },
+            { id: "has_pullup", q: "יש מוט מתח?", type: "select", opts: ["כן", "לא"], condition: a => a.gym_access !== "מכון כושר מלא" },
+            { id: "allergies", q: "אלרגיות / שנואים:", type: "text", ph: "למשל: לקטוז, בוטנים", sub: "השאר ריק אם אין" },
+            { id: "experience", q: "רמת מתאמן:", type: "select", opts: ["מתחיל", "בינוני", "מתקדם"] },
+            { id: "sleep", q: "שעות שינה:", type: "select", opts: ["פחות מ-6", "7-8 שעות", "9+ שעות"] },
+            { id: "water", q: "כמה ליטר מים?", type: "number", ph: "הערכה" },
+            { id: "ready", q: "מוכן לצאת לדרך?", type: "select", opts: ["כן!", "בוא נטוס"] }
+        ];
+
+        const foodDB = [
+            { n: "חזה עוף צלוי (100ג)", p: 31, c: 165 }, { n: "קוטג' 5% (גביע)", p: 25, c: 235 },
+            { n: "יוגורט פרו 20ג", p: 20, c: 120 }, { n: "חביתה (2 ביצים)", p: 13, c: 150 },
+            { n: "טונה במים (קופסא)", p: 25, c: 110 }, { n: "טופו קשה צלוי (100ג)", p: 16, c: 144 },
+            { n: "סלמון בתנור (100ג)", p: 20, c: 206 }, { n: "שקדים קלויים (חופן)", p: 6, c: 164 }
+        ];
+
+        const exerciseDB = [
+            { n: "חימום מפרקים דינמי", type: "warmup", eq: "none", m: "כללי" },
+            { n: "ג'אמפינג ג'קס", type: "warmup", eq: "none", m: "אירובי" },
+            { n: "שכיבות סמיכה קלאסיות", type: "main", eq: "none", m: "חזה" },
+            { n: "סקוואט חופשי עמוק", type: "main", eq: "none", m: "רגליים" },
+            { n: "לחיצת חזה משקולות", type: "main", eq: "gym", m: "חזה" },
+            { n: "עליות מתח", type: "main", eq: "pullup", m: "גב" },
+            { n: "פולי עליון", type: "main", eq: "gym", m: "גב" },
+            { n: "לאנג'ים (מכרעים)", type: "main", eq: "none", m: "רגליים" },
+            { n: "לחיצת כתפיים", type: "main", eq: "dumbbells", m: "כתפיים" },
+            { n: "פלאנק סטטי", type: "main", eq: "none", m: "בטן" },
+            { n: "כפיפות בטן", type: "main", eq: "none", m: "בטן" },
+            { n: "מתיחות סטטיות", type: "cooldown", eq: "none", m: "כללי" }
+        ];
+
+        /* =========================================
+           5. BUSINESS LOGIC (CORE ENGINE)
+           ========================================= */
+        class FitaiEnterprise {
+            constructor() {
+                this.dbKey = 'fitai_enterprise_v3'; // מפתח חדש לאיפוס מוחלט
+                this.state = JSON.parse(localStorage.getItem(this.dbKey)) || { 
+                    done: false, ans: {}, daily: { p: 0, c: 0, water: 0, date: "" } 
+                };
+            }
+
+            save() { localStorage.setItem(this.dbKey, JSON.stringify(this.state)); }
+            reset() { if(confirm("אזהרה: פעולה זו תמחק את כל היסטוריית האימונים והתזונה. להמשיך?")) { localStorage.clear(); location.reload(); } }
+
+            checkDay() {
+                const today = new Date().toDateString();
+                if(this.state.daily.date !== today) {
+                    this.state.daily = { p: 0, c: 0, water: 0, date: today };
+                    this.save();
+                }
+            }
+
+            showToast(msg) {
+                const container = document.getElementById('toast-container');
+                const toast = document.createElement('div');
+                toast.className = 'toast';
+                toast.innerText = msg;
+                container.appendChild(toast);
+                setTimeout(() => { toast.style.opacity = '0'; setTimeout(() => toast.remove(), 300); }, 3000);
+            }
+
+            addMeal() {
+                const p = Number(document.getElementById('meal-p').value);
+                const c = Number(document.getElementById('meal-c').value);
+                if(!p && !c) return this.showToast("⚠️ חסרים נתונים להזנה");
+                this.state.daily.p += (p || 0);
+                this.state.daily.c += (c || 0);
+                this.save();
+                document.getElementById('meal-p').value = "";
+                document.getElementById('meal-c').value = "";
+                ui.updateDash();
+                this.showToast("✅ יומן תזונה עודכן בהצלחה");
+            }
+
+            addWater() {
+                this.state.daily.water++;
+                this.save();
+                ui.updateDash();
+                if(this.state.daily.water === 12) this.showToast("🏆 הגעת ליעד המים היומי!");
+            }
+
+            suggestFood() {
+                const dislikes = (this.state.ans.allergies || "").toLowerCase().split(',').map(s => s.trim()).filter(s => s.length > 0 && s !== 'אין');
+                const safe = foodDB.filter(f => !dislikes.some(d => f.n.toLowerCase().includes(d)));
+                
+                const box = document.getElementById('food-res'); box.style.display = "block";
+                if(!safe.length) { box.innerHTML = "לא נמצאו תוצאות תואמות."; return; }
+                const r = safe[Math.floor(Math.random() * safe.length)];
+                box.innerHTML = `<div style="font-size:16px; font-weight:bold; color:var(--text-white);">${r.n}</div>
+                                 <div style="color:var(--info); margin-top:5px;">${r.p}g חלבון • ${r.c} קלוריות</div>`;
+            }
+
+            generateWorkout() {
+                const g = this.state.ans.goal || "";
+                const isGym = this.state.ans.gym_access === "מכון כושר מלא";
+                const hasDb = this.state.ans.has_dumbbells === "כן";
+                const hasPu = this.state.ans.has_pullup === "כן";
+                
+                let reps, sets, rest;
+                if(g.includes("חיטוב")) { reps = "12-15"; sets = 4; rest = "45-60 שניות"; }
+                else if(g.includes("מסה")) { reps = "8-12"; sets = 3; rest = "90 שניות"; }
+                else { reps = "5"; sets = 5; rest = "3 דקות"; }
+
+                const filterEx = (type) => exerciseDB.filter(ex => ex.type === type && (isGym || ex.eq === "none" || (ex.eq === "pullup" && hasPu) || (ex.eq === "dumbbells" && hasDb)));
+                
+                const warmups = filterEx("warmup").sort(() => 0.5 - Math.random()).slice(0, 2);
+                const mains = filterEx("main").sort(() => 0.5 - Math.random()).slice(0, 5);
+                const cooldowns = filterEx("cooldown");
+
+                const buildHtml = (arr, s, r, rst) => arr.map(ex => `
+                    <div class="exercise-item">
+                        <div>
+                            <div style="font-weight:bold; color:var(--text-white);">${ex.n}</div>
+                            <div style="font-size:11px; color:var(--text-dim); margin-top:4px;">${s} סטים × ${r} חזרות • מנוחה: ${rst}</div>
+                        </div>
+                    </div>`).join('');
+
+                let html = `<div class="workout-phase">1. חימום אקטיבי</div>`;
+                html += buildHtml(warmups, 1, "60 שניות", "ללא");
+                html += `<div class="workout-phase" style="margin-top:25px;">2. אימון מרכזי</div>`;
+                html += buildHtml(mains, sets, reps, rest);
+                html += `<div class="workout-phase" style="margin-top:25px;">3. שחרור</div>`;
+                html += buildHtml(cooldowns, 1, "90 שניות", "ללא");
+
+                document.getElementById('workout-display').innerHTML = html;
+                this.showToast("🔥 התוכנית מוכנה, תן בראש!");
+            }
+        }
+
+        const core = new FitaiEnterprise();
+
+        /* =========================================
+           6. UI CONTROLLER (WITH BULLETPROOF VALIDATION)
+           ========================================= */
+        const ui = {
+            step: 0,
+            
+            moveStep(dir) {
+                const q = questions[this.step];
+                
+                if (dir === 1) {
+                    // עדכון התשובה אם מדובר בטקסט או מספר
+                    const el = document.getElementById('q-val');
+                    if (el) {
+                        core.state.ans[q.id] = el.value;
+                    }
+                    
+                    // בדיקות חובה (Validation)
+                    if (q.type === 'text' || q.type === 'number') {
+                        if (!core.state.ans[q.id] || core.state.ans[q.id].trim() === "") {
+                            return alert("שגיאה: חובה להזין ערך כדי להמשיך.");
+                        }
+                    } else if (q.type === 'multi') {
+                        if (!core.state.ans[q.id] || core.state.ans[q.id].length === 0) {
+                            return alert("שגיאה: חובה לבחור לפחות אפשרות אחת.");
+                        }
+                    } else if (q.type === 'select') {
+                        if (!core.state.ans[q.id]) {
+                            return alert("שגיאה: חובה לבחור אפשרות.");
+                        }
+                    }
+                }
+                
+                // לוגיקת דילוגים (חסינת כדורים)
+                let nextStep = this.step + dir;
+                while (nextStep >= 0 && nextStep < questions.length) {
+                    const nextQ = questions[nextStep];
+                    if (nextQ.condition && !nextQ.condition(core.state.ans)) {
+                        nextStep += dir;
+                    } else {
+                        break;
+                    }
+                }
+                
+                this.step = nextStep;
+
+                if (this.step >= questions.length) { 
+                    this.launch(); 
+                } else if (this.step < 0) { 
+                    this.step = 0; 
+                    this.renderStep(); 
+                } else { 
+                    this.renderStep(); 
+                }
+            },
+
+            renderStep() {
+                const q = questions[this.step];
+                document.getElementById('progress-bar').style.width = ((this.step + 1) / questions.length * 100) + "%";
+                document.getElementById('step-info').innerText = `שאלה ${this.step + 1} מתוך ${questions.length}`;
+                
+                let h = `<div class="q-title">${q.q}</div>`;
+                if(q.sub) h += `<div class="q-sub">${q.sub}</div>`;
+
+                if(q.type === 'select' || q.type === 'multi') {
+                    const isMulti = q.type === 'multi';
+                    if(isMulti && !core.state.ans[q.id]) core.state.ans[q.id] = [];
+                    h += `<div class="options-grid">` + q.opts.map(o => {
+                        const isSelected = isMulti ? core.state.ans[q.id].includes(o) : core.state.ans[q.id] === o;
+                        return `<div class="option-card ${isSelected ? 'selected' : ''}" onclick="ui.${isMulti ? 'toggleMulti' : 'selectOpt'}('${q.id}','${o}')">${o}</div>`;
+                    }).join('') + `</div>`;
+                } else {
+                    h += `<input type="${q.type}" id="q-val" class="fit-input" value="${core.state.ans[q.id] || ''}" placeholder="${q.ph || ''}">`;
+                }
+                document.getElementById('question-box').innerHTML = h;
+                document.getElementById('btn-prev').style.visibility = this.step === 0 ? "hidden" : "visible";
+            },
+
+            selectOpt(id, val) { core.state.ans[id] = val; this.moveStep(1); },
+            toggleMulti(id, val) {
+                let a = core.state.ans[id];
+                core.state.ans[id] = a.includes(val) ? a.filter(v => v !== val) : [...a, val];
+                this.renderStep();
+            },
+
+            launch() {
+                if(core.state.ans.gym_access === "מכון כושר מלא") {
+                    core.state.ans.has_dumbbells = "כן"; core.state.ans.has_pullup = "כן";
+                }
+                if(core.state.ans.cardio_on === "לא") core.state.ans.bonus_day = null;
+                
+                core.state.done = true; core.save();
+                document.getElementById('onboarding-screen').style.transform = "translateY(-100%)";
+                document.getElementById('main-app').style.display = "flex";
+                setTimeout(() => document.getElementById('main-app').style.opacity = "1", 50);
+                this.updateDash();
+            },
+
+            tab(id, btn) {
+                document.querySelectorAll('.view-tab').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('.nav-link').forEach(b => b.classList.remove('active'));
+                document.getElementById('tab-' + id).classList.add('active');
+                btn.classList.add('active');
+            },
+
+            updateDash() {
+                core.checkDay();
+                const ans = core.state.ans;
+                const weight = Number(ans.weight) || 70;
+                
+                let targetC = 2000;
+                if(ans.goal && ans.goal.includes("מסה")) targetC = 2500;
+                if(ans.goal && ans.goal.includes("חיטוב")) targetC = 1700;
+
+                const leftP = Math.max(0, (weight * 2) - core.state.daily.p);
+                const leftC = Math.max(0, targetC - core.state.daily.c);
+
+                document.getElementById('ui-p').innerText = leftP + "g";
+                document.getElementById('ui-c').innerText = leftC;
+                document.getElementById('ui-water-count').innerText = core.state.daily.water;
+                
+                const goalShort = ans.goal ? ans.goal.split(' ')[0] : "אימונים";
+                document.getElementById('ui-user-tag').innerText = `${ans.name || 'מתאמן'} • יעד: ${goalShort}`;
+                document.getElementById('ui-goal-text').innerText = goalShort;
+
+                const days = ["א", "ב", "ג", "ד", "ה", "ו", "ש"];
+                document.getElementById('weekly-plan').innerHTML = days.map(d => {
+                    const isTrain = (ans.train_days || []).includes(d);
+                    const isBonus = ans.bonus_day === d;
+                    return `<div class="exercise-item" style="padding:10px 0; border-bottom:1px solid #1f1f1f; display:flex; justify-content:space-between;">
+                        <span>יום ${d}</span>
+                        <div>
+                            ${isTrain ? '<span class="badge badge-work">אימון</span>' : ''}
+                            ${isBonus ? '<span class="badge badge-bonus">אירובי</span>' : ''}
+                        </div>
+                    </div>`;
+                }).join('');
+
+                if(new Date().getDay() === 0) {
+                    document.getElementById('sunday-report').style.display = "block";
+                }
+            }
+        };
+
+        window.onload = () => core.state.done ? ui.launch() : ui.renderStep();
+    </script>
+</body>
+</html>
